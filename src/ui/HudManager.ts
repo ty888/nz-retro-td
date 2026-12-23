@@ -492,20 +492,36 @@ export class HudManager {
     ctx.lineTo(w - 6, cy);
     ctx.stroke();
 
-    // 真实地图折线通道
+    // 真实地图折线通道（一楼青色、二楼紫色、空中粉色虚线）
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 4.5;
     for (const path of blueprint.radarPaths) {
       if (path.length < 2) continue;
+      const isUpper = path[0].y >= 3.5;
+      ctx.strokeStyle = isUpper ? 'rgba(192, 132, 252, 0.58)' : 'rgba(56, 189, 248, 0.48)';
       ctx.beginPath();
       ctx.moveTo(cx + path[0].x * scaleX, cy + path[0].z * scaleZ);
       for (let i = 1; i < path.length; i++) {
         ctx.lineTo(cx + path[i].x * scaleX, cy + path[i].z * scaleZ);
       }
       ctx.stroke();
+    }
+    if (blueprint.radarAirPaths) {
+      ctx.strokeStyle = 'rgba(244, 114, 182, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([3, 3]);
+      for (const path of blueprint.radarAirPaths) {
+        if (path.length < 2) continue;
+        ctx.beginPath();
+        ctx.moveTo(cx + path[0].x * scaleX, cy + path[0].z * scaleZ);
+        for (let i = 1; i < path.length; i++) {
+          ctx.lineTo(cx + path[i].x * scaleX, cy + path[i].z * scaleZ);
+        }
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
     }
     ctx.restore();
 

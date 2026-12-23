@@ -62,7 +62,7 @@ export class SlotManager {
     lane: 'left' | 'right' | 'center',
     pairSlotId?: string
   ): void {
-    const planeGeo = new THREE.PlaneGeometry(2.75, 2.75);
+    const planeGeo = new THREE.PlaneGeometry(2.92, 2.92);
     const hitMat = new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide });
     const hitMesh = new THREE.Mesh(planeGeo, hitMat);
     hitMesh.position.copy(pos);

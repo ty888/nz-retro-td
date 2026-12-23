@@ -472,50 +472,60 @@ export class GameEngine {
         let lane: PathKey;
         const mid = this.state.mapId;
         if (g.lane === 'air') {
-          if (mid === 'spaceStation') {
-            lane = i % 3 === 0 ? 'air' : i % 3 === 1 ? 'airLeft' : 'airRight';
+          if (mid === 'spaceStation' || mid === 'ancientTomb') {
+            lane = i % 2 === 0 ? 'airLeft' : 'airRight';
           } else {
             lane = 'air';
           }
         } else if (mid === 'spaceStation') {
-          // 空间站：经典左/中/右 3 路地面门分流
+          // 空间站单人 5 口：W1~3 左/右正门绕中台，W4 起开放中路玻璃直道
+          const openCenter = this.state.wave >= 4;
           if (g.lane === 'both' || g.lane === 'sideBoth') {
-            lane = i % 3 === 0 ? 'left' : i % 3 === 1 ? 'center' : 'right';
+            lane = openCenter
+              ? (i % 3 === 0 ? 'left' : i % 3 === 1 ? 'center' : 'right')
+              : (i % 2 === 0 ? 'left' : 'right');
           } else if (g.lane === 'sideLeft') {
-            lane = i % 2 === 0 ? 'left' : 'center';
+            lane = openCenter && i % 2 === 1 ? 'center' : 'left';
           } else if (g.lane === 'sideRight') {
-            lane = i % 2 === 0 ? 'right' : 'center';
+            lane = openCenter && i % 2 === 1 ? 'center' : 'right';
           } else {
             lane = g.lane;
           }
         } else if (mid === 'allianceTower') {
-          // 联盟大厦：双门 S 弯折角走廊
-          lane = i % 2 === 0 ? 'left' : 'right';
-          if (g.lane === 'left' || g.lane === 'sideLeft') lane = 'left';
-          if (g.lane === 'right' || g.lane === 'sideRight') lane = 'right';
-        } else if (mid === 'roseManor') {
-          // 蔷薇庄园：1~5 波主门，6~9 波一楼侧门，10~15 波二楼上层门夹击核心
-          const useUpper = this.state.wave >= 10;
+          // 联盟大厦单人 4 口：W1~3 仅正门（左右绕台分流），W4 起开放东西外廊 90° 折弯汇入十字广场
+          const openSide = this.state.wave >= 4;
           if (g.lane === 'both') {
             lane = i % 2 === 0 ? 'left' : 'right';
           } else if (g.lane === 'sideBoth') {
-            if (this.state.wave >= 6) {
-              lane = useUpper
-                ? (i % 2 === 0 ? 'upperLeft' : 'upperRight')
-                : (i % 2 === 0 ? 'sideLeft' : 'sideRight');
-            } else {
-              lane = i % 2 === 0 ? 'left' : 'right';
-            }
+            lane = openSide
+              ? (i % 2 === 0 ? 'sideLeft' : 'sideRight')
+              : (i % 2 === 0 ? 'left' : 'right');
           } else if (g.lane === 'sideLeft') {
-            lane = useUpper ? 'upperLeft' : this.state.wave >= 6 ? 'sideLeft' : 'left';
+            lane = openSide ? 'sideLeft' : 'left';
           } else if (g.lane === 'sideRight') {
-            lane = useUpper ? 'upperRight' : this.state.wave >= 6 ? 'sideRight' : 'right';
+            lane = openSide ? 'sideRight' : 'right';
+          } else {
+            lane = g.lane;
+          }
+        } else if (mid === 'roseManor') {
+          // 蔷薇庄园单人 5 口：W1~8 一楼喷泉对称双正门，W9 起开放二楼左右上层门汇合阶顶
+          const useUpper = this.state.wave >= 9;
+          if (g.lane === 'both') {
+            lane = i % 2 === 0 ? 'left' : 'right';
+          } else if (g.lane === 'sideBoth') {
+            lane = useUpper
+              ? (i % 2 === 0 ? 'upperLeft' : 'upperRight')
+              : (i % 2 === 0 ? 'left' : 'right');
+          } else if (g.lane === 'sideLeft') {
+            lane = useUpper ? 'upperLeft' : 'left';
+          } else if (g.lane === 'sideRight') {
+            lane = useUpper ? 'upperRight' : 'right';
           } else {
             lane = g.lane;
           }
         } else {
-          // 古墓魔影：1~6 波一楼双 L 墓道，7~15 波二楼东西墓室门四路汇合十字口
-          const useUpper = this.state.wave >= 7;
+          // 古墓魔影单人 6 口：W1~8 一楼双 L 墓道绕中央高台，W9 起开放二楼左右侧门下楼梯四路合流底层核心
+          const useUpper = this.state.wave >= 9;
           if (g.lane === 'both') {
             lane = i % 2 === 0 ? 'left' : 'right';
           } else if (g.lane === 'sideBoth') {

@@ -257,49 +257,65 @@ export class MapBuilder {
     for (const b of this.blueprint.blocks) {
       let mat: THREE.Material = wallMat;
       if (b.role === 'platform') mat = floorMat;
-      else if (b.role === 'balcony') mat = frameMat;
+      else if (b.role === 'balcony' || b.role === 'pillar') mat = frameMat;
       else if (b.role === 'trim') mat = hazardMat;
       else if (b.role === 'glass') mat = glassFloorMat;
       else if (b.role === 'fountain') mat = fountainMat;
 
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), mat);
       mesh.position.set(b.x, b.y, b.z);
-      if (b.role === 'wall' || b.role === 'platform' || b.role === 'balcony') mesh.castShadow = true;
+      if (b.role === 'wall' || b.role === 'platform' || b.role === 'balcony' || b.role === 'pillar') mesh.castShadow = true;
       this.group.add(mesh);
 
+      if (b.role === 'pillar') {
+        const ring = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.16, 0.28, b.d + 0.16), wallLampMat);
+        ring.position.set(b.x, b.y + 0.6, b.z);
+        this.group.add(ring);
+      }
+
       if (b.role === 'fountain') {
-        const pool = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 0.25, 20), waterMat);
+        const pool = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.7, 0.28, 24), waterMat);
         pool.position.set(b.x, b.y + b.h / 2 + 0.08, b.z);
-        const spire = new THREE.Mesh(new THREE.ConeGeometry(0.65, 2.6, 10), frameMat);
-        spire.position.set(b.x, b.y + b.h / 2 + 1.3, b.z);
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(0.7, 2.8, 12), frameMat);
+        spire.position.set(b.x, b.y + b.h / 2 + 1.4, b.z);
         this.group.add(pool, spire);
       }
     }
 
-    // 渲染蓝图专属连接一楼/二楼的真实斜坡
+    // 渲染蓝图专属连接一楼/二楼的真实斜坡（按 zMin -> zMax 规范化倾角，彻底避免反向穿模）
     for (const r of this.blueprint.ramps) {
-      const lenZ = Math.abs(r.zEnd - r.zStart);
-      const dy = r.yEnd - r.yStart;
+      const zMin = Math.min(r.zStart, r.zEnd);
+      const zMax = Math.max(r.zStart, r.zEnd);
+      const yAtMinZ = r.zStart <= r.zEnd ? r.yStart : r.yEnd;
+      const yAtMaxZ = r.zStart <= r.zEnd ? r.yEnd : r.yStart;
+      const lenZ = Math.max(0.01, zMax - zMin);
+      const dy = yAtMaxZ - yAtMinZ;
       const slopeLen = Math.hypot(lenZ, Math.abs(dy));
-      const angle = Math.atan2(dy, lenZ); // zStart->zEnd 升高为正
+      const angle = Math.atan2(dy, lenZ);
       const width = r.maxX - r.minX;
       const ramp = new THREE.Mesh(new THREE.BoxGeometry(width, 0.36, slopeLen), hazardMat);
-      ramp.position.set((r.minX + r.maxX) / 2, (r.yStart + r.yEnd) / 2 - 0.14, (r.zStart + r.zEnd) / 2);
+      ramp.position.set((r.minX + r.maxX) / 2, (yAtMinZ + yAtMaxZ) / 2 - 0.16, (zMin + zMax) / 2);
       ramp.rotation.x = -angle;
       ramp.castShadow = true;
       this.group.add(ramp);
     }
 
-    // 地上淡淡绘制真实怪物移动路线指示线，一目了然！
-    const lineMat = new THREE.LineBasicMaterial({
+    // 地上绘制真实怪物移动路线指示线（二楼起点用紫色区分，一楼用地图主题色）
+    const floorLineMat = new THREE.LineBasicMaterial({
       color: this.mapId === 'ancientTomb' ? 0x34d399 : isManor ? 0xfb7185 : 0x38bdf8,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.58,
+    });
+    const upperLineMat = new THREE.LineBasicMaterial({
+      color: 0xa855f7,
+      transparent: true,
+      opacity: 0.72,
     });
     for (const pts of this.blueprint.radarPaths) {
-      const lifted = pts.map((p) => new THREE.Vector3(p.x, p.y + 0.08, p.z));
+      const lifted = pts.map((p) => new THREE.Vector3(p.x, p.y + 0.09, p.z));
       const geo = new THREE.BufferGeometry().setFromPoints(lifted);
-      this.group.add(new THREE.Line(geo, lineMat));
+      const isUpper = pts.length > 0 && pts[0].y >= 3.5;
+      this.group.add(new THREE.Line(geo, isUpper ? upperLineMat : floorLineMat));
     }
   }
 
@@ -308,8 +324,8 @@ export class MapBuilder {
       const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.45, metalness: 0.72 });
       const flameMat = new THREE.MeshBasicMaterial({ color: 0xfb923c });
       const coords = [
-        [-6, 4.2, 10.5], [6, 4.2, 10.5], [-16, 0, -14], [16, 0, -14],
-        [-14, 4.2, 22], [14, 4.2, 22],
+        [-6.5, 0, -14.5], [6.5, 0, -14.5], [-8.5, 0, -5.5], [8.5, 0, -5.5],
+        [-10.5, 4.2, 15.0], [10.5, 4.2, 15.0], [-14.0, 4.2, 24.0], [14.0, 4.2, 24.0],
       ];
       for (const [fx, fy, fz] of coords) {
         const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.3, 0.85, 8), bronzeMat);
@@ -324,19 +340,17 @@ export class MapBuilder {
     } else if (this.mapId === 'ancientTomb') {
       const goldMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.32, metalness: 0.85 });
       const runeMat = new THREE.MeshBasicMaterial({ color: 0x34d399 });
-      for (const sx of [-18, 18]) {
-        for (const sz of [-20, 21]) {
-          const py = sz > 0 ? 4.2 : 0;
-          const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.0, 2.2), goldMat);
-          plinth.position.set(sx, py + 1.0, sz);
-          plinth.castShadow = true;
-          const body = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 3.8, 6), goldMat);
-          body.position.set(sx, py + 3.9, sz);
-          const crown = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.4, 6), runeMat);
-          crown.position.set(sx, py + 6.4, sz);
-          this.group.add(plinth, body, crown);
-          this.torches.push(crown);
-        }
+      // 四尊黄金守卫石像稳落底层一楼 y = 0 四角，绝不悬空
+      for (const [sx, sz] of [[-20, -22], [20, -22], [-19, 23], [19, 23]]) {
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.0, 2.2), goldMat);
+        plinth.position.set(sx, 1.0, sz);
+        plinth.castShadow = true;
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 3.8, 6), goldMat);
+        body.position.set(sx, 3.9, sz);
+        const crown = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.4, 6), runeMat);
+        crown.position.set(sx, 6.4, sz);
+        this.group.add(plinth, body, crown);
+        this.torches.push(crown);
       }
     }
   }
